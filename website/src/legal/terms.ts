@@ -41,10 +41,12 @@ function buildTerms(locale: Locale): LegalDocument {
             {
               p: [
                 "These Terms of Use (the “Terms”) govern your use of dinequora.com and www.dinequora.com (the “site”) and your subscription to Dinequora, the restaurant management software offered by ",
+                { fact: "tradeName" },
+                " (",
                 { fact: "legalName" },
-                " (“Dinequora”, “we”, “us”), a company organized in ",
-                { fact: "stateOfOrganization" },
-                ". By using the site or subscribing, you agree to these Terms. If you subscribe for a business, you confirm that you can bind it.",
+                ", CNPJ ",
+                { fact: "cnpj" },
+                "), a company registered in Brazil (“Dinequora”, “we”, “us”). By using the site or subscribing, you agree to these Terms. If you subscribe for a business, you confirm that you can bind it.",
               ],
             },
             {
@@ -203,7 +205,7 @@ function buildTerms(locale: Locale): LegalDocument {
           blocks: [
             {
               ul: [
-                ["Company: ", { fact: "legalName" }],
+                ["Company: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
                 ["Email: ", { fact: "contactEmail" }],
                 ["Mail: ", { fact: "mailingAddress" }],
                 ["WhatsApp: ", whatsapp],
@@ -226,10 +228,12 @@ function buildTerms(locale: Locale): LegalDocument {
           {
             p: [
               "Estes Termos de Uso (os “Termos”) regem o uso de dinequora.com e www.dinequora.com (o “site”) e a sua assinatura da Dinequora, o software de gestão para restaurantes oferecido pela ",
+              { fact: "tradeName" },
+              " (",
               { fact: "legalName" },
-              " (“Dinequora”, “nós”), empresa registrada no estado de ",
-              { fact: "stateOfOrganization" },
-              ", nos Estados Unidos. Ao usar o site ou assinar, você concorda com estes Termos. Se você assina por uma empresa, confirma que pode representá-la.",
+              ", CNPJ ",
+              { fact: "cnpj" },
+              "), empresa registrada no Brasil (“Dinequora”, “nós”). Ao usar o site ou assinar, você concorda com estes Termos. Se você assina por uma empresa, confirma que pode representá-la.",
             ],
           },
           {
@@ -379,7 +383,7 @@ function buildTerms(locale: Locale): LegalDocument {
         blocks: [
           {
             ul: [
-              ["Empresa: ", { fact: "legalName" }],
+              ["Empresa: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
               ["E-mail: ", { fact: "contactEmail" }],
               ["Correio: ", { fact: "mailingAddress" }],
               ["WhatsApp: ", whatsapp],
