@@ -186,5 +186,76 @@
     "label": "Visualização",
     "list": "Ver em lista",
     "grid": "Ver em grade"
+  },
+  "import": {
+    "button": "Importar planilha",
+    "title": "Importar cardápio de uma planilha",
+    "subtitle": "Traga o cardápio do sistema que você usava. Nada é gravado antes de você revisar.",
+    "steps": {
+      "template": "Baixe o modelo (ou use a planilha exportada do seu sistema antigo).",
+      "fill": "Uma linha por produto, com categoria, nome e preço.",
+      "upload": "Envie o arquivo, confira a revisão e confirme."
+    },
+    "columns": {
+      "title": "Colunas",
+      "required": "Obrigatórias: Categoria, Produto e Preço (aceita 12,50 ou 12.50).",
+      "optional": "Opcionais: Descrição, Tempo de preparo (min), Disponível (sim/não) e Adicionais.",
+      "modifiers": "Adicionais: Grupo: Opção; Opção +preço | Outro grupo: … — um * depois do nome do grupo torna a escolha obrigatória (uma opção). Ex.: Ponto*: Mal passado; Ao ponto | Extras: Bacon +4,00",
+      "update": "Produto com o mesmo nome na mesma categoria é atualizado (foto, unidades e histórico ficam como estão); célula vazia mantém o valor atual. Categoria nova é criada."
+    },
+    "downloadTemplate": "Baixar modelo",
+    "templateFile": "modelo-cardapio.csv",
+    "chooseFile": "Escolher arquivo",
+    "formats": "Arquivos .csv ou .xlsx (Excel), até {{max}} produtos por vez. Só a primeira aba é lida.",
+    "read": {
+      "too_large": "o arquivo passa de 2 MB.",
+      "unsupported": "use um arquivo .csv ou .xlsx.",
+      "unreadable": "não foi possível ler o arquivo. Salve de novo como .xlsx ou .csv e tente outra vez.",
+      "empty": "o arquivo está vazio.",
+      "noColumns": "não achamos as colunas Categoria, Produto e Preço nas primeiras linhas. Use o modelo ou renomeie as colunas."
+    },
+    "status": {
+      "new": "Novo",
+      "update": "Atualizar",
+      "unchanged": "Sem mudança",
+      "error": "Com erro"
+    },
+    "errors": {
+      "category_required": "Falta a categoria.",
+      "name_required": "Falta o nome do produto.",
+      "name_too_long": "Nome com mais de 160 caracteres.",
+      "price_required": "Falta o preço.",
+      "price_invalid": "Preço inválido.",
+      "prep_invalid": "Tempo de preparo inválido (minutos, de 0 a 600).",
+      "available_invalid": "Disponível deve ser sim ou não.",
+      "modifiers_invalid": "Adicionais fora do formato (Grupo: Opção; Opção +preço).",
+      "duplicate_in_file": "Produto repetido na planilha (vale a primeira linha).",
+      "category_archived": "A categoria está arquivada: reative em Gerenciar Categorias e importe de novo."
+    },
+    "newCategories_one": "{{count}} categoria nova será criada: {{names}}.",
+    "newCategories_other": "{{count}} categorias novas serão criadas: {{names}}.",
+    "truncated": "A planilha tem mais de {{max}} produtos: só os primeiros {{max}} entram nesta importação.",
+    "onlyErrors": "Mostrar só as linhas com erro",
+    "table": {
+      "line": "Linha",
+      "category": "Categoria",
+      "product": "Produto",
+      "price": "Preço",
+      "status": "Situação"
+    },
+    "modifierCount_one": "{{count}} grupo de adicionais",
+    "modifierCount_other": "{{count}} grupos de adicionais",
+    "otherFile": "Escolher outro arquivo",
+    "confirm_one": "Importar {{count}} produto",
+    "confirm_other": "Importar {{count}} produtos",
+    "saving": "Gravando {{done}} de {{total}}…",
+    "savingShort": "Importando…",
+    "done_one": "{{count}} produto importado.",
+    "done_other": "{{count}} produtos importados.",
+    "failed_one": "{{count}} linha não foi gravada:",
+    "failed_other": "{{count}} linhas não foram gravadas:",
+    "failedRow": "Linha {{line}} ({{name}}):",
+    "another": "Importar outra planilha",
+    "close": "Concluir"
   }
 }
