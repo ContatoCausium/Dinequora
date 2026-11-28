@@ -5,13 +5,12 @@
  * legal pages are published.
  *
  * Dinequora is sold by the owner's Brazilian company (decided 2026-11-27); the facts below were
- * given by the owner on 2026-11-28 (all of them now). The trade name is the one shown to customers.
+ * given by the owner on 2026-11-28 (all of them now). The company is named by its trade name and
+ * CNPJ only: the owner asked (2026-11-28) not to show the registered name, which is his own name.
  */
 export type CompanyFacts = {
   /** Name shown to customers (nome fantasia). */
   tradeName: string | null;
-  /** Registered legal name (razão social): the party to the Terms. */
-  legalName: string | null;
   /** Brazilian company registration number (CNPJ). */
   cnpj: string | null;
   /** Address that receives privacy requests and general contact. */
@@ -24,7 +23,6 @@ export type CompanyFacts = {
 
 export const COMPANY: CompanyFacts = {
   tradeName: "FW AI Solutions",
-  legalName: "Filipi Wanderley de Moraes Silva - ME",
   cnpj: "60.568.308/0001-60",
   contactEmail: "support@dinequora.com",
   mailingAddress: {
@@ -37,7 +35,6 @@ export const COMPANY: CompanyFacts = {
 /** The facts still missing, in the words of the visible markers (also listed in the PR). */
 export const MISSING_FACT_LABELS: Record<keyof CompanyFacts, string> = {
   tradeName: "nome fantasia da empresa",
-  legalName: "razão social da empresa",
   cnpj: "CNPJ da empresa",
   contactEmail: "e-mail de contato e de privacidade",
   mailingAddress: "endereço postal da empresa",

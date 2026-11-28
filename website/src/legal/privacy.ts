@@ -27,9 +27,7 @@ const en: LegalDocument = {
           p: [
             "This policy explains how ",
             { fact: "tradeName" },
-            " (",
-            { fact: "legalName" },
-            ", CNPJ ",
+            " (CNPJ ",
             { fact: "cnpj" },
             "), a company registered in Brazil (“Dinequora”, “we”, “us”), handles personal information collected through dinequora.com and www.dinequora.com (the “site”).",
           ],
@@ -206,7 +204,7 @@ const en: LegalDocument = {
       blocks: [
         {
           ul: [
-            ["Company: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
+            ["Company: ", { fact: "tradeName" }, " (CNPJ ", { fact: "cnpj" }, ")"],
             ["Email: ", { fact: "contactEmail" }],
             ["Mail: ", { fact: "mailingAddress" }],
             ["WhatsApp: ", whatsapp],
@@ -229,9 +227,7 @@ const pt: LegalDocument = {
           p: [
             "Esta política explica como a ",
             { fact: "tradeName" },
-            " (",
-            { fact: "legalName" },
-            ", CNPJ ",
+            " (CNPJ ",
             { fact: "cnpj" },
             "), empresa registrada no Brasil (“Dinequora”, “nós”), trata as informações pessoais coletadas em dinequora.com e www.dinequora.com (o “site”).",
           ],
@@ -408,7 +404,7 @@ const pt: LegalDocument = {
       blocks: [
         {
           ul: [
-            ["Empresa: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
+            ["Empresa: ", { fact: "tradeName" }, " (CNPJ ", { fact: "cnpj" }, ")"],
             ["E-mail: ", { fact: "contactEmail" }],
             ["Correio: ", { fact: "mailingAddress" }],
             ["WhatsApp: ", whatsapp],
