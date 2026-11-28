@@ -2,7 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, FileBarChart, RefreshCw, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Download,
+  FileBarChart,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+} from "lucide-react";
 
 import { useScopedLocations, useWorkspace } from "@/components/app/workspace-context";
 import { PageHeader, Panel, Segmented } from "@/components/app/page";
@@ -16,6 +25,14 @@ import {
 } from "@/components/app/states";
 import { ColumnSeries, RankedBars, downloadCsv } from "@/components/app/charts";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { buildReportDocument, reportFileName } from "@/lib/report-export/model";
+import { logoAsPng, saveFile } from "@/lib/report-export/logo";
 import { fetchLedgerSummary, fetchOperationalResources } from "@/lib/operational.functions";
 import { mapResources } from "@/lib/operational-mappers";
 import { fetchAllOrders } from "@/lib/recorded-data";
@@ -44,7 +61,7 @@ function ReportsPage() {
   const { t, i18n } = useTranslation("reports");
   const { t: tOrders } = useTranslation("orders");
   const lng = i18n.language;
-  const { org, locationId, role } = useWorkspace();
+  const { org, locationId, role, brand } = useWorkspace();
   const scopedStores = useScopedLocations();
   const [period, setPeriod] = useState<Period>("30d");
   // Each store's own last N local days (same selectors as Overview, Finance and Insights).
@@ -119,6 +136,69 @@ function ReportsPage() {
           unavailable: tc(`compare.none.${period}`),
         });
 
+  // The full report as a file (PDF or Excel), in the app's current language, with the same numbers
+  // as this page. The renderers are loaded only when the owner asks for a file.
+  const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
+  const downloadReport = async (kind: "pdf" | "xlsx") => {
+    if (!report || !query.data) return;
+    setExporting(kind);
+    try {
+      const names = new Map(org.locations.map((l) => [l.id, l.name]));
+      const scope =
+        locationId !== "all"
+          ? (names.get(locationId) ?? locationId)
+          : scopedStores.length === 1
+            ? scopedStores[0]!.name
+            : t("download.allStores", { count: scopedStores.length });
+      const notes = [
+        ...(query.data.ledger.complete ? [] : [t("download.partial")]),
+        ...(query.data.ordersTruncated
+          ? [
+              t("download.truncated", {
+                shown: query.data.orders.length,
+                total: query.data.ordersTotal,
+              }),
+            ]
+          : []),
+        t("pnl.cogsNote"),
+        t("pnl.purchasesNote"),
+      ];
+      const doc = buildReportDocument({
+        lng,
+        orgName: org.name,
+        brandColor: brand.primary,
+        report,
+        previous: prev,
+        storeName: (slug) => names.get(slug) ?? slug,
+        channelName: (channel) => tOrders(`types.${channel}`),
+        scopeLabel: scope,
+        periodLabel: `${t("download.period")}: ${t(`periods.${period}`)}`,
+        t: (key, options) => t(key, options ?? {}),
+        notes,
+      });
+      const logo = await logoAsPng(brand.logoUrl);
+      if (kind === "pdf") {
+        const { renderReportPdf } = await import("@/lib/report-export/pdf");
+        saveFile(
+          reportFileName(doc, period, "pdf"),
+          await renderReportPdf(doc, logo),
+          "application/pdf",
+        );
+      } else {
+        const { renderReportXlsx } = await import("@/lib/report-export/xlsx");
+        saveFile(
+          reportFileName(doc, period, "xlsx"),
+          renderReportXlsx(doc, logo),
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+      }
+    } catch {
+      toast.error(t("download.failed"));
+    } finally {
+      setExporting(null);
+    }
+  };
+
   if (role === "staff") {
     return (
       <div className="mx-auto max-w-[900px]">
@@ -154,6 +234,30 @@ function ReportsPage() {
                 label: t(`periods.${p}`),
               }))}
             />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button disabled={!report || exporting !== null}>
+                  {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download />}
+                  {exporting ? t("download.preparing") : t("download.button")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuItem onSelect={() => void downloadReport("pdf")}>
+                  <FileText className="text-primary" />
+                  <span className="flex flex-col">
+                    <span className="font-medium">{t("download.pdf")}</span>
+                    <span className="text-xs text-muted-foreground">{t("download.pdfHint")}</span>
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void downloadReport("xlsx")}>
+                  <FileSpreadsheet className="text-primary" />
+                  <span className="flex flex-col">
+                    <span className="font-medium">{t("download.excel")}</span>
+                    <span className="text-xs text-muted-foreground">{t("download.excelHint")}</span>
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               variant="outline"
               size="icon"
@@ -240,6 +344,7 @@ function ReportsPage() {
                     file("daily"),
                     [t("csv.day"), t("csv.sales")],
                     report.daily.map((d) => [d.day, centsToDecimalString(d.cents)]),
+                    lng,
                   )
                 }
               />
@@ -292,6 +397,7 @@ function ReportsPage() {
                         s.orders,
                         centsToDecimalString(s.cents),
                       ]),
+                      lng,
                     )
                   }
                 />
@@ -337,6 +443,7 @@ function ReportsPage() {
                       file("products"),
                       [t("csv.product"), t("csv.qty"), t("csv.sales")],
                       report.products.map((p) => [p.name, p.qty, centsToDecimalString(p.cents)]),
+                      lng,
                     )
                   }
                 />

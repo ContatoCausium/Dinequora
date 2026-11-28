@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { toCsv } from "@/lib/csv";
 
 /**
  * Minimal, dependency-free charts following the dataviz rules in the design skill:
@@ -316,13 +317,14 @@ export function ColumnSeries({
 }
 
 /** Client-side CSV download for report tables (data the user is already allowed to see). */
-export function downloadCsv(filename: string, header: string[], rows: (string | number)[][]) {
-  const esc = (v: string | number) => {
-    const s = String(v);
-    return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const body = [header, ...rows].map((r) => r.map(esc).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob(["﻿" + body], { type: "text/csv;charset=utf-8" }));
+export function downloadCsv(
+  filename: string,
+  header: string[],
+  rows: (string | number)[][],
+  lng?: string,
+) {
+  const body = toCsv(header, rows, lng);
+  const url = URL.createObjectURL(new Blob(["\ufeff" + body], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

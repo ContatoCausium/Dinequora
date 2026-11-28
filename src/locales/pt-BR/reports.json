@@ -63,5 +63,38 @@
     "qty": "Quantidade",
     "sales": "Vendas líquidas",
     "orders": "Pedidos"
+  },
+  "download": {
+    "button": "Baixar relatório",
+    "pdf": "Relatório em PDF",
+    "pdfHint": "Logo, gráficos e tabelas, pronto para imprimir ou enviar",
+    "excel": "Planilha do Excel",
+    "excelHint": "Uma aba por tabela, com gráficos do Excel",
+    "preparing": "Preparando o relatório…",
+    "failed": "Não foi possível gerar o relatório. Tente de novo.",
+    "title": "Relatório de vendas e resultado",
+    "summary": "Resumo",
+    "indicator": "Indicador",
+    "value": "Valor",
+    "period": "Período",
+    "scope": "Unidades",
+    "allStores": "Todas as unidades ({{count}})",
+    "generated": "Gerado em",
+    "thisPeriod": "Este período",
+    "previousPeriod": "Período anterior",
+    "change": "vs período anterior",
+    "total": "Total",
+    "page": "Página",
+    "footer": "Relatório gerado pelo Dinequora",
+    "topProducts": "Mostrando os 20 produtos mais vendidos. A planilha do Excel tem a lista completa.",
+    "partial": "Números parciais: o livro-caixa não pôde ser lido por completo neste período.",
+    "truncated": "Produtos e canais usam os primeiros {{shown}} de {{total}} pedidos do período.",
+    "sheets": {
+      "summary": "Resumo",
+      "daily": "Vendas por dia",
+      "stores": "Por unidade",
+      "channels": "Por canal",
+      "products": "Produtos"
+    }
   }
 }

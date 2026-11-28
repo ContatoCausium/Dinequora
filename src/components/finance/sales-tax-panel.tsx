@@ -84,6 +84,7 @@ export function SalesTaxPanel({
                   (rate(r.taxable_cents, r.tax_cents) * 100).toFixed(3),
                   (r.total_cents / 100).toFixed(2),
                 ]),
+                lng,
               )
             }
           >

@@ -91,6 +91,7 @@ export function PurchaseForecastPanel({
                   l.unit,
                   l.supplier,
                 ]),
+                lng,
               )
             }
           >

@@ -77,6 +77,7 @@ export function TipsPanel({
                   ((r.tipsCents - r.cashTipsCents) / 100).toFixed(2),
                   (r.paidCents / 100).toFixed(2),
                 ]),
+                lng,
               )
             }
           >
