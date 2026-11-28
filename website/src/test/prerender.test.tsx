@@ -18,14 +18,15 @@ describe("build-time pre-render", () => {
     expect(pt).toContain("Perguntas");
   });
 
-  it("renders the privacy policy in each language, with the footer link and the missing-fact markers", () => {
+  it("renders the privacy policy in each language, with the footer link and every company fact filled in", () => {
     const en = render("en", "privacy");
     const pt = render("pt", "privacy");
     expect(en).toMatch(/<h1[^>]*>Privacy Policy<\/h1>/);
     expect(pt).toMatch(/<h1[^>]*>Política de Privacidade<\/h1>/);
     expect(en).toContain('href="/privacy/"');
     expect(pt).toContain('href="/pt/privacy/"');
-    expect(en).toContain("[preencher: ");
+    expect(en).not.toContain("[preencher: ");
+    expect(en).toContain("support@dinequora.com");
     expect(en).not.toContain('id="dq-name-mask"');
   });
 
