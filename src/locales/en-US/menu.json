@@ -186,5 +186,76 @@
     "label": "View",
     "list": "List view",
     "grid": "Grid view"
+  },
+  "import": {
+    "button": "Import sheet",
+    "title": "Import the menu from a sheet",
+    "subtitle": "Bring the menu from the system you used before. Nothing is saved until you review it.",
+    "steps": {
+      "template": "Download the template (or use the sheet exported from your old system).",
+      "fill": "One row per product, with category, name and price.",
+      "upload": "Upload the file, check the review and confirm."
+    },
+    "columns": {
+      "title": "Columns",
+      "required": "Required: Category, Product and Price (12.50 or 12,50).",
+      "optional": "Optional: Description, Prep time (min), Available (yes/no) and Add-ons.",
+      "modifiers": "Add-ons: Group: Option; Option +price | Other group: … — a * after the group name makes the choice required (one option). E.g. Doneness*: Rare; Medium | Extras: Bacon +2.00",
+      "update": "A product with the same name in the same category is updated (photo, locations and history are kept); an empty cell keeps the current value. A new category is created."
+    },
+    "downloadTemplate": "Download template",
+    "templateFile": "menu-template.csv",
+    "chooseFile": "Choose file",
+    "formats": ".csv or .xlsx (Excel) files, up to {{max}} products at a time. Only the first sheet is read.",
+    "read": {
+      "too_large": "the file is larger than 2 MB.",
+      "unsupported": "use a .csv or .xlsx file.",
+      "unreadable": "the file could not be read. Save it again as .xlsx or .csv and try again.",
+      "empty": "the file is empty.",
+      "noColumns": "the Category, Product and Price columns were not found in the first rows. Use the template or rename the columns."
+    },
+    "status": {
+      "new": "New",
+      "update": "Update",
+      "unchanged": "No change",
+      "error": "Error"
+    },
+    "errors": {
+      "category_required": "Category is missing.",
+      "name_required": "Product name is missing.",
+      "name_too_long": "Name longer than 160 characters.",
+      "price_required": "Price is missing.",
+      "price_invalid": "Invalid price.",
+      "prep_invalid": "Invalid prep time (minutes, 0 to 600).",
+      "available_invalid": "Available must be yes or no.",
+      "modifiers_invalid": "Add-ons not in the format (Group: Option; Option +price).",
+      "duplicate_in_file": "Product repeated in the sheet (the first row counts).",
+      "category_archived": "The category is archived: reactivate it in Manage Categories and import again."
+    },
+    "newCategories_one": "{{count}} new category will be created: {{names}}.",
+    "newCategories_other": "{{count}} new categories will be created: {{names}}.",
+    "truncated": "The sheet has more than {{max}} products: only the first {{max}} are in this import.",
+    "onlyErrors": "Show only rows with errors",
+    "table": {
+      "line": "Row",
+      "category": "Category",
+      "product": "Product",
+      "price": "Price",
+      "status": "Status"
+    },
+    "modifierCount_one": "{{count}} add-on group",
+    "modifierCount_other": "{{count}} add-on groups",
+    "otherFile": "Choose another file",
+    "confirm_one": "Import {{count}} product",
+    "confirm_other": "Import {{count}} products",
+    "saving": "Saving {{done}} of {{total}}…",
+    "savingShort": "Importing…",
+    "done_one": "{{count}} product imported.",
+    "done_other": "{{count}} products imported.",
+    "failed_one": "{{count}} row was not saved:",
+    "failed_other": "{{count}} rows were not saved:",
+    "failedRow": "Row {{line}} ({{name}}):",
+    "another": "Import another sheet",
+    "close": "Done"
   }
 }

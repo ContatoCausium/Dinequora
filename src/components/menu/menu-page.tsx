@@ -16,6 +16,7 @@ import {
   Search,
   Store,
   Trash2,
+  Upload,
   CheckCircle2,
   CircleSlash,
   LayoutGrid,
@@ -60,6 +61,7 @@ import { cn } from "@/lib/utils";
 import { fmtMoneyCents } from "@/lib/format";
 import { centsFromNumberInput, centsToDecimalString } from "@/lib/money";
 import { FormSelect } from "@/components/ui/form-select";
+import { MenuImportDialog } from "./menu-import-dialog";
 
 type LoadState = "loading" | "ready" | "error";
 type StatusFilter = "all" | "active" | "inactive";
@@ -368,6 +370,8 @@ export function MenuPage() {
 
   // ---------------------------------------------------------------- categories (owner only)
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  // Import from a sheet (owner only: it may create categories).
+  const [importOpen, setImportOpen] = useState(false);
   const [categoryForm, setCategoryForm] = useState<CategoryForm | null>(null);
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<MenuCategory | null>(null);
@@ -523,6 +527,17 @@ export function MenuPage() {
               {t("preview")}
             </Button>
             {ability.manageCategories && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setImportOpen(true)}
+                disabled={state !== "ready"}
+              >
+                <Upload className="mr-1.5 size-4" aria-hidden />
+                {t("import.button")}
+              </Button>
+            )}
+            {ability.manageCategories && (
               <Button variant="outline" size="sm" onClick={() => setCategoriesOpen(true)}>
                 <Layers className="mr-1.5 size-4" aria-hidden />
                 {t("manageCategories")}
@@ -537,6 +552,16 @@ export function MenuPage() {
           </div>
         }
       />
+
+      {ability.manageCategories && (
+        <MenuImportDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          orgId={org.id}
+          menu={{ categories, archived, items }}
+          onImported={refresh}
+        />
+      )}
 
       {!ability.anyWrite && <Notice>{t("readOnlyNotice")}</Notice>}
       {ability.anyWrite && !ability.manageCategories && (
