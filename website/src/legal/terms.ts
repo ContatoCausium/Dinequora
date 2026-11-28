@@ -4,8 +4,9 @@
  *
  * Cancellation, refund and governing-law rules are the ones the owner approved on 2026-11-17.
  * Amounts and discounts are read from config/pricing.ts, the same source as the Pricing section,
- * so the two can never disagree. Rules the owner has not decided yet (renewal and price changes,
- * the limit of liability) are shown as visible "[preencher: …]" markers, never invented.
+ * so the two can never disagree. Renewal, price changes, plan changes and the limit of liability
+ * were added on 2026-11-28 at the owner's request; plan changes follow the rules the app applies
+ * (src/lib/billing-changes.ts in the app).
  */
 import { BILLING, formatUsd, PRICES } from "../config/pricing";
 import { WHATSAPP, whatsappUrl } from "../config/site";
@@ -15,11 +16,6 @@ import type { LegalDocument } from "./types";
 const whatsapp = { href: whatsappUrl(), label: WHATSAPP.display, external: true };
 const pct = (discount: number) => `${Math.round(discount * 100)}%`;
 
-/** Business rules still to be decided by the owner (also listed in the PR). */
-export const PENDING_RULES = {
-  renewal: "regra de renovação da assinatura e de reajuste de preço",
-  liability: "limite de responsabilidade da Dinequora",
-} as const;
 
 function buildTerms(locale: Locale): LegalDocument {
   const usd = (amount: number) => formatUsd(amount, locale);
@@ -100,7 +96,26 @@ function buildTerms(locale: Locale): LegalDocument {
               ],
             },
             { p: ["The implementation fee is charged once and is never discounted. Enterprise billing follows its contract."] },
-            { p: ["Renewal and price changes: ", { pending: PENDING_RULES.renewal }, "."] },
+            {
+              p: [
+                { strong: "Renewal." },
+                " Subscriptions renew automatically at the end of each billing period, for the same period, and the card on file is charged then, until you cancel. A cancellation takes effect at the end of the period already paid.",
+              ],
+            },
+            {
+              p: [
+                { strong: "Price changes." },
+                " If we change a plan's price, we will email the account owner at least 30 days in advance. The new price applies only from the first renewal after that notice, and you can cancel before it applies.",
+              ],
+            },
+            { p: [{ strong: "Changing plans." }] },
+            {
+              ul: [
+                ["A longer period on the same plan (for example, monthly to yearly) starts right away, with credit for the unused time already paid and no new implementation fee."],
+                ["A bigger plan (more locations) starts right away, with credit for the unused time, plus only the difference between the two implementation fees."],
+                ["A smaller plan or a shorter period starts at the end of the period already paid. The paid period is not refunded."],
+              ],
+            },
           ],
         },
         {
@@ -180,7 +195,17 @@ function buildTerms(locale: Locale): LegalDocument {
                 "The site is provided for general information. We work to keep it accurate, but it may contain errors and may change without notice.",
               ],
             },
-            { p: ["Limitation of liability: ", { pending: PENDING_RULES.liability }, "."] },
+            {
+              p: [
+                "The service is provided “as is” and “as available”. We work to keep it running and secure, but we do not promise that it will be uninterrupted or error-free.",
+              ],
+            },
+            {
+              p: [
+                { strong: "Limitation of liability." },
+                " To the extent the law allows, we are not liable for indirect, incidental, special or consequential damages, or for lost profits, revenue or data. Our total liability for any claim related to the site or the service is limited to the amount you paid us for the service in the 12 months before the event that gave rise to the claim. Nothing in these Terms limits liability that the law does not allow to be limited.",
+              ],
+            },
           ],
         },
         {
@@ -287,7 +312,26 @@ function buildTerms(locale: Locale): LegalDocument {
             ],
           },
           { p: ["A taxa de implantação é cobrada uma única vez e nunca tem desconto. A cobrança do Enterprise segue o contrato."] },
-          { p: ["Renovação e reajuste de preço: ", { pending: PENDING_RULES.renewal }, "."] },
+          {
+            p: [
+              { strong: "Renovação." },
+              " As assinaturas se renovam automaticamente no fim de cada período de cobrança, pelo mesmo período, e o cartão cadastrado é cobrado nesse momento, até você cancelar. O cancelamento vale no fim do período já pago.",
+            ],
+          },
+          {
+            p: [
+              { strong: "Reajuste de preço." },
+              " Se mudarmos o preço de um plano, avisaremos o dono da conta por e-mail com pelo menos 30 dias de antecedência. O novo preço só vale a partir da primeira renovação depois do aviso, e você pode cancelar antes disso.",
+            ],
+          },
+          { p: [{ strong: "Mudança de plano." }] },
+          {
+            ul: [
+              ["Um período maior no mesmo plano (por exemplo, de mensal para anual) começa na hora, com crédito pelo tempo já pago e não usado, sem nova taxa de implantação."],
+              ["Um plano maior (mais unidades) começa na hora, com crédito pelo tempo não usado, mais só a diferença entre as duas taxas de implantação."],
+              ["Um plano menor ou um período mais curto começa no fim do período já pago. O período pago não é reembolsado."],
+            ],
+          },
         ],
       },
       {
@@ -358,7 +402,17 @@ function buildTerms(locale: Locale): LegalDocument {
               "O site é oferecido para informação geral. Trabalhamos para mantê-lo correto, mas ele pode conter erros e mudar sem aviso.",
             ],
           },
-          { p: ["Limite de responsabilidade: ", { pending: PENDING_RULES.liability }, "."] },
+          {
+            p: [
+              "O serviço é oferecido “no estado em que se encontra” e “conforme disponível”. Trabalhamos para mantê-lo funcionando e seguro, mas não prometemos que ele será ininterrupto ou livre de erros.",
+            ],
+          },
+          {
+            p: [
+              { strong: "Limite de responsabilidade." },
+              " Na medida em que a lei permitir, não respondemos por danos indiretos, incidentais, especiais ou consequentes, nem por lucros, receitas ou dados perdidos. A nossa responsabilidade total por qualquer reclamação ligada ao site ou ao serviço fica limitada ao valor que você nos pagou pelo serviço nos 12 meses anteriores ao fato que deu origem à reclamação. Nada nestes Termos limita uma responsabilidade que a lei não permite limitar.",
+            ],
+          },
         ],
       },
       {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "../App";
 import { englishIndexHtml, legalIndexHtml } from "../build/seo";
 import { legalMeta } from "../i18n/meta";
-import { PENDING_RULES, termsOfUse } from "../legal/terms";
+import { termsOfUse } from "../legal/terms";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -62,11 +62,16 @@ describe("terms of use page", () => {
     expect(text).toContain("The implementation fee is charged once and is never discounted.");
   });
 
-  it("marks the rules not decided yet instead of inventing them", () => {
+  it("has nothing left to fill in, and states renewal, price changes, plan changes and liability", () => {
     render(<App page="terms" />);
-    const pending = [...document.querySelectorAll("[data-pending-rule]")].map((m) => m.getAttribute("data-pending-rule"));
-    expect(new Set(pending)).toEqual(new Set(Object.values(PENDING_RULES)));
-    expect(mainText()).not.toMatch(/auto-?renew|12 months preceding|aggregate liability/i);
+    expect(document.querySelectorAll("[data-pending-rule], [data-missing-fact]")).toHaveLength(0);
+    const text = mainText();
+    expect(text).not.toContain("[preencher");
+    expect(text).toContain("Subscriptions renew automatically at the end of each billing period");
+    expect(text).toContain("at least 30 days in advance");
+    expect(text).toContain("plus only the difference between the two implementation fees");
+    expect(text).toContain("A smaller plan or a shorter period starts at the end of the period already paid.");
+    expect(text).toContain("limited to the amount you paid us for the service in the 12 months before");
   });
 
   it("switches to Portuguese at /pt/terms/ with the same rules and prices", async () => {
