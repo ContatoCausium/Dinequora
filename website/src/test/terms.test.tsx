@@ -46,7 +46,7 @@ describe("terms of use page", () => {
     expect(text).toContain("It is non-refundable once implementation has started.");
     expect(text).toContain("governed by the laws of the Commonwealth of Massachusetts");
     expect(text).toContain(
-      "offered by FW AI Solutions (Filipi Wanderley de Moraes Silva - ME, CNPJ 60.568.308/0001-60), a company registered in Brazil",
+      "offered by FW AI Solutions (CNPJ 60.568.308/0001-60), a company registered in Brazil",
     );
     expect(text).toContain("courts located in Massachusetts");
   });

@@ -121,7 +121,6 @@ describe("privacy policy page", () => {
     // Every fact was given by the owner (2026-11-28).
     expect(COMPANY).toMatchObject({
       tradeName: "FW AI Solutions",
-      legalName: "Filipi Wanderley de Moraes Silva - ME",
       cnpj: "60.568.308/0001-60",
       contactEmail: "support@dinequora.com",
       effectiveDate: { en: "November 28, 2026", pt: "28 de novembro de 2026" },
@@ -134,9 +133,11 @@ describe("privacy policy page", () => {
     render(<App page="privacy" />);
     const text = document.querySelector("main")!.textContent!;
     expect(text).toContain(
-      "FW AI Solutions (Filipi Wanderley de Moraes Silva - ME, CNPJ 60.568.308/0001-60), a company registered in Brazil",
+      "FW AI Solutions (CNPJ 60.568.308/0001-60), a company registered in Brazil",
     );
     expect(text).not.toMatch(/organized in|Estados Unidos/);
+    // the owner's personal name (the registered company name) is not shown
+    expect(document.body.textContent).not.toMatch(/Filipi|Wanderley|Moraes/);
     expect(document.querySelector("footer")!.textContent).toContain("FW AI Solutions · CNPJ 60.568.308/0001-60");
   });
 
