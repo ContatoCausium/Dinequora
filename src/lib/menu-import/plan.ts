@@ -233,25 +233,18 @@ export function parseModifiers(text: string, productId: string): ModifierGroup[]
   return groups;
 }
 
-const sameGroups = (a: ModifierGroup[], b: ModifierGroup[]) =>
-  JSON.stringify(
-    a.map(({ name, required, minSelections, maxSelections, options }) => [
-      name,
-      required,
-      minSelections,
-      maxSelections,
-      options.map((o) => [o.name, o.priceCents]),
-    ]),
-  ) ===
-  JSON.stringify(
-    b.map(({ name, required, minSelections, maxSelections, options }) => [
-      name,
-      required,
-      minSelections,
-      maxSelections,
-      options.map((o) => [o.name, o.priceCents]),
-    ]),
-  );
+/**
+ * Same add-ons as far as a sheet can say (group names, required or not, option names and prices).
+ * The finer limits set on the screen (e.g. "up to 2") are kept when the sheet repeats the same
+ * add-ons, so exporting the menu and importing it back changes nothing.
+ */
+export const sameGroups = (a: ModifierGroup[], b: ModifierGroup[]) => {
+  const shape = (g: ModifierGroup[]) =>
+    JSON.stringify(
+      g.map((x) => [x.name, x.required, x.options.map((o) => [o.name, o.priceCents])]),
+    );
+  return shape(a) === shape(b);
+};
 
 export function planMenuImport(input: {
   rows: TableRows;
@@ -354,7 +347,10 @@ export function planMenuImport(input: {
           description: description || current.description,
           prepTimeMinutes: prep === null ? current.prepTimeMinutes : Math.round(prep),
           active: available === null ? current.active : available,
-          modifierGroups: modifiersText ? modifiers : current.modifierGroups,
+          modifierGroups:
+            modifiersText && !sameGroups(current.modifierGroups, modifiers)
+              ? modifiers
+              : current.modifierGroups,
         }
       : {
           id: productId,

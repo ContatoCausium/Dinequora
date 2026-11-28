@@ -20,7 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { downloadCsv } from "@/components/app/charts";
+import { saveFile } from "@/lib/report-export/logo";
+import { renderMenuTemplate } from "@/lib/menu-import/template-xlsx";
 import { saveOperationalMenu } from "@/lib/operational.functions";
 import { menuErrorKey, reportMenuError } from "@/lib/menu-errors";
 import { fmtMoneyCents } from "@/lib/format";
@@ -29,7 +30,6 @@ import { readTable, TableReadError } from "@/lib/menu-import/read-table";
 import {
   MAX_IMPORT_ROWS,
   planMenuImport,
-  templateRows,
   type ExistingMenu,
   type ImportPlan,
   type RowPlan,
@@ -82,6 +82,21 @@ export function MenuImportDialog({
     if (!next) reset();
     onOpenChange(next);
   };
+
+  /** The Excel template (empty) or the current menu in the same format, to edit and import back. */
+  function downloadSheet(current: boolean) {
+    const bytes = renderMenuTemplate({
+      lang,
+      categories: menu.categories,
+      ...(current ? { items: menu.items } : {}),
+    });
+    const day = new Date().toISOString().slice(0, 10);
+    saveFile(
+      current ? t("import.currentFile", { day }) : t("import.templateFile"),
+      bytes,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+  }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -179,15 +194,14 @@ export function MenuImportDialog({
               <p className="mt-1">{t("import.columns.update")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const [header, ...rows] = templateRows(lang);
-                  downloadCsv(t("import.templateFile"), header!, rows, lng);
-                }}
-              >
+              <Button variant="outline" onClick={() => downloadSheet(false)}>
                 <Download className="size-4" /> {t("import.downloadTemplate")}
               </Button>
+              {menu.items.length > 0 && (
+                <Button variant="outline" onClick={() => downloadSheet(true)}>
+                  <FileSpreadsheet className="size-4" /> {t("import.downloadCurrent")}
+                </Button>
+              )}
               <Button onClick={() => inputRef.current?.click()}>
                 <Upload className="size-4" /> {t("import.chooseFile")}
               </Button>

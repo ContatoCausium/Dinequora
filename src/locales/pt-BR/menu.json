@@ -192,9 +192,9 @@
     "title": "Importar cardápio de uma planilha",
     "subtitle": "Traga o cardápio do sistema que você usava. Nada é gravado antes de você revisar.",
     "steps": {
-      "template": "Baixe o modelo (ou use a planilha exportada do seu sistema antigo).",
-      "fill": "Uma linha por produto, com categoria, nome e preço.",
-      "upload": "Envie o arquivo, confira a revisão e confirme."
+      "template": "Baixe o modelo do Excel (tem uma aba explicando cada coluna) ou o seu cardápio atual, para editar.",
+      "fill": "Preencha a aba Cardápio: uma linha por produto, com categoria, nome e preço.",
+      "upload": "Salve e envie o arquivo aqui. Você confere a revisão antes de confirmar."
     },
     "columns": {
       "title": "Colunas",
@@ -203,8 +203,8 @@
       "modifiers": "Adicionais: Grupo: Opção; Opção +preço | Outro grupo: … — um * depois do nome do grupo torna a escolha obrigatória (uma opção). Ex.: Ponto*: Mal passado; Ao ponto | Extras: Bacon +4,00",
       "update": "Produto com o mesmo nome na mesma categoria é atualizado (foto, unidades e histórico ficam como estão); célula vazia mantém o valor atual. Categoria nova é criada."
     },
-    "downloadTemplate": "Baixar modelo",
-    "templateFile": "modelo-cardapio.csv",
+    "downloadTemplate": "Baixar modelo (Excel)",
+    "templateFile": "modelo-cardapio-dinequora.xlsx",
     "chooseFile": "Escolher arquivo",
     "formats": "Arquivos .csv ou .xlsx (Excel), até {{max}} produtos por vez. Só a primeira aba é lida.",
     "read": {
@@ -256,6 +256,8 @@
     "failed_other": "{{count}} linhas não foram gravadas:",
     "failedRow": "Linha {{line}} ({{name}}):",
     "another": "Importar outra planilha",
-    "close": "Concluir"
+    "close": "Concluir",
+    "downloadCurrent": "Baixar meu cardápio atual",
+    "currentFile": "cardapio-atual-{{day}}.xlsx"
   }
 }
