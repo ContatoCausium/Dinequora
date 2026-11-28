@@ -84,6 +84,7 @@ export function MenuEngineeringPanel({
                   i.unitCostCents === null ? "" : (i.unitCostCents / 100).toFixed(2),
                   i.marginCents === null ? "" : (i.marginCents / 100).toFixed(2),
                 ]),
+                lng,
               )
             }
           >
