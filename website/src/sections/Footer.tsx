@@ -5,6 +5,7 @@ import { UnavailableAction } from "../components/appAccess";
 import { WhatsAppIcon } from "../components/whatsapp";
 import { pick, useLocale, type Locale } from "../i18n/locale";
 import { pagePath, type PageId } from "../i18n/meta";
+import { COMPANY } from "../config/company";
 
 /** Links to the legal pages, shown in the bottom bar of every page. */
 export function getLegalLinks(locale: Locale) {
@@ -117,7 +118,10 @@ export function Footer() {
 
         <div className="mt-16 flex flex-col gap-3 border-t border-line-dark pt-8 text-xs text-mist/80 sm:flex-row sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-            <p>© {year} Dinequora. {t("All rights reserved.", "Todos os direitos reservados.")}</p>
+            <p>
+              © {year} Dinequora, {t("a product of", "um produto da")} {COMPANY.tradeName} · CNPJ {COMPANY.cnpj}.{" "}
+              {t("All rights reserved.", "Todos os direitos reservados.")}
+            </p>
             <nav aria-label={t("Legal", "Jurídico")}>
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
                 {legalLinks.map((l) => (

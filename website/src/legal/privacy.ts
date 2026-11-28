@@ -26,10 +26,12 @@ const en: LegalDocument = {
         {
           p: [
             "This policy explains how ",
+            { fact: "tradeName" },
+            " (",
             { fact: "legalName" },
-            " (“Dinequora”, “we”, “us”), a company organized in ",
-            { fact: "stateOfOrganization" },
-            ", handles personal information collected through dinequora.com and www.dinequora.com (the “site”).",
+            ", CNPJ ",
+            { fact: "cnpj" },
+            "), a company registered in Brazil (“Dinequora”, “we”, “us”), handles personal information collected through dinequora.com and www.dinequora.com (the “site”).",
           ],
         },
         {
@@ -204,7 +206,7 @@ const en: LegalDocument = {
       blocks: [
         {
           ul: [
-            ["Company: ", { fact: "legalName" }],
+            ["Company: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
             ["Email: ", { fact: "contactEmail" }],
             ["Mail: ", { fact: "mailingAddress" }],
             ["WhatsApp: ", whatsapp],
@@ -226,10 +228,12 @@ const pt: LegalDocument = {
         {
           p: [
             "Esta política explica como a ",
+            { fact: "tradeName" },
+            " (",
             { fact: "legalName" },
-            " (“Dinequora”, “nós”), empresa registrada no estado de ",
-            { fact: "stateOfOrganization" },
-            ", nos Estados Unidos, trata as informações pessoais coletadas em dinequora.com e www.dinequora.com (o “site”).",
+            ", CNPJ ",
+            { fact: "cnpj" },
+            "), empresa registrada no Brasil (“Dinequora”, “nós”), trata as informações pessoais coletadas em dinequora.com e www.dinequora.com (o “site”).",
           ],
         },
         {
@@ -404,7 +408,7 @@ const pt: LegalDocument = {
       blocks: [
         {
           ul: [
-            ["Empresa: ", { fact: "legalName" }],
+            ["Empresa: ", { fact: "tradeName" }, " (", { fact: "legalName" }, ", CNPJ ", { fact: "cnpj" }, ")"],
             ["E-mail: ", { fact: "contactEmail" }],
             ["Correio: ", { fact: "mailingAddress" }],
             ["WhatsApp: ", whatsapp],

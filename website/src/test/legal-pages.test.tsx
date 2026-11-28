@@ -118,8 +118,26 @@ describe("privacy policy page", () => {
     for (const name of missingFacts()) {
       expect(screen.getAllByText(`[preencher: ${MISSING_FACT_LABELS[name]}]`).length).toBeGreaterThan(0);
     }
-    // Until the owner gives them, the facts stay empty in the config.
-    expect(Object.values(COMPANY).every((v) => v === null)).toBe(true);
+    // Only the facts the owner gave are filled in; the rest stay empty in the config.
+    expect(COMPANY).toMatchObject({
+      tradeName: "FW AI Solutions",
+      legalName: "Filipi Wanderley de Moraes Silva - ME",
+      cnpj: "60.568.308/0001-60",
+      contactEmail: null,
+      mailingAddress: null,
+      effectiveDate: null,
+    });
+  });
+
+  it("names the Brazilian company that offers Dinequora, with its trade name first", () => {
+    window.history.replaceState(null, "", "/privacy/");
+    render(<App page="privacy" />);
+    const text = document.querySelector("main")!.textContent!;
+    expect(text).toContain(
+      "FW AI Solutions (Filipi Wanderley de Moraes Silva - ME, CNPJ 60.568.308/0001-60), a company registered in Brazil",
+    );
+    expect(text).not.toMatch(/organized in|Estados Unidos/);
+    expect(document.querySelector("footer")!.textContent).toContain("FW AI Solutions · CNPJ 60.568.308/0001-60");
   });
 
   it("switches to Portuguese at /pt/privacy/ and back to /privacy/", async () => {
