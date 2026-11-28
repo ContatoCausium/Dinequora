@@ -17,6 +17,10 @@ import {
 } from "@/lib/menu-import/plan";
 import type { MenuItem } from "@/lib/menu-service";
 import { menuItemSchema } from "@/lib/operational-contracts";
+import { formatModifiers, renderMenuTemplate } from "@/lib/menu-import/template-xlsx";
+import { strFromU8, unzipSync } from "fflate";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 let n = 0;
 const newId = () => `item-new-${++n}`;
@@ -293,3 +297,111 @@ describe("add-ons and availability", () => {
     expect(parseAvailable("talvez")).toBe("invalid");
   });
 });
+
+describe("Excel template and current menu", () => {
+  const withAddOns: MenuItem = {
+    ...burger,
+    id: "item-combo",
+    name: "Combo",
+    priceCents: 4590,
+    description: "",
+    active: false,
+    modifierGroups: [
+      {
+        id: "g-old",
+        name: "Ponto",
+        required: true,
+        minSelections: 1,
+        maxSelections: 1,
+        options: [
+          { id: "o1", name: "Mal passado", priceCents: 0 },
+          { id: "o2", name: "Ao ponto", priceCents: 0 },
+        ],
+      },
+      {
+        // a limit the sheet cannot express ("up to 2"): kept on re-import
+        id: "g-extras",
+        name: "Extras",
+        required: false,
+        minSelections: 0,
+        maxSelections: 2,
+        options: [
+          { id: "o3", name: "Bacon", priceCents: 400 },
+          { id: "o4", name: "Queijo", priceCents: 350 },
+          { id: "o5", name: "Ovo", priceCents: 200 },
+        ],
+      },
+    ],
+  };
+  const current: ExistingMenu = { ...menu, items: [burger, withAddOns] };
+
+  it("writes add-ons back in the sheet syntax", () => {
+    expect(formatModifiers(withAddOns.modifierGroups, "pt")).toBe(
+      "Ponto*: Mal passado; Ao ponto | Extras: Bacon +4,00; Queijo +3,50; Ovo +2,00",
+    );
+    expect(formatModifiers(withAddOns.modifierGroups, "en")).toContain("Bacon +4.00");
+  });
+
+  it("the empty template has the four sheets in the app language and imports nothing", () => {
+    for (const lang of ["pt", "en"] as const) {
+      const bytes = renderMenuTemplate({ lang, categories: menu.categories });
+      const files = unzipSync(bytes);
+      const wb = strFromU8(files["xl/workbook.xml"]!);
+      const names =
+        lang === "pt"
+          ? ["Cardápio", "Como preencher", "Exemplo", "Categorias"]
+          : ["Menu", "How to fill in", "Example", "Categories"];
+      for (const n of names) expect(wb).toContain(`name="${n}"`);
+      const sheet1 = strFromU8(files["xl/worksheets/sheet1.xml"]!);
+      expect(sheet1).toContain("<dataValidations");
+      expect(sheet1).toContain(lang === "pt" ? "&quot;sim,não&quot;" : "&quot;yes,no&quot;");
+      expect(sheet1).toContain(lang === "pt" ? "'Categorias'!$A$2:$A$2" : "'Categories'!$A$2:$A$2");
+      const rows = readTable("modelo.xlsx", bytes);
+      expect(rows).toHaveLength(1); // only the header
+      expect(plan(rows).rows).toEqual([]);
+      for (const [name, f] of Object.entries(files))
+        if (name.endsWith(".xml")) {
+          const doc = new DOMParser().parseFromString(strFromU8(f), "application/xml");
+          expect(doc.getElementsByTagName("parsererror"), name).toHaveLength(0);
+        }
+      saveSample(`modelo-${lang}.xlsx`, bytes);
+    }
+  });
+
+  it("the downloaded current menu imports back with no change at all", () => {
+    for (const lang of ["pt", "en"] as const) {
+      const bytes = renderMenuTemplate({
+        lang,
+        categories: current.categories,
+        items: current.items,
+      });
+      const p = plan(readTable("cardapio.xlsx", bytes), current);
+      expect(p.counts).toEqual({ new: 0, update: 0, unchanged: 2, error: 0 });
+      saveSample(`cardapio-atual-${lang}.xlsx`, bytes);
+    }
+  });
+
+  it("an edited price in the downloaded menu becomes an update that keeps the add-on limits", () => {
+    const bytes = renderMenuTemplate({
+      lang: "pt",
+      categories: current.categories,
+      items: current.items,
+    });
+    const rows = readTable("cardapio.xlsx", bytes);
+    const combo = rows.find((r) => r[1] === "Combo")!;
+    combo[2] = "49,90";
+    const p = plan(rows, current);
+    expect(p.counts).toMatchObject({ update: 1, unchanged: 1 });
+    const item = p.rows.find((r) => r.status === "update")!.item!;
+    expect(item.priceCents).toBe(4990);
+    expect(item.modifierGroups).toBe(withAddOns.modifierGroups);
+  });
+});
+
+/** Sample files for a look in Excel when MENU_SAMPLE_DIR is set (never in CI). */
+function saveSample(name: string, bytes: Uint8Array) {
+  const dir = process.env["MENU_SAMPLE_DIR"];
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, name), bytes);
+}

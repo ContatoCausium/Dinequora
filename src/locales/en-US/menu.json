@@ -192,9 +192,9 @@
     "title": "Import the menu from a sheet",
     "subtitle": "Bring the menu from the system you used before. Nothing is saved until you review it.",
     "steps": {
-      "template": "Download the template (or use the sheet exported from your old system).",
-      "fill": "One row per product, with category, name and price.",
-      "upload": "Upload the file, check the review and confirm."
+      "template": "Download the Excel template (one sheet explains every column) or your current menu, to edit.",
+      "fill": "Fill in the Menu sheet: one row per product, with category, name and price.",
+      "upload": "Save and upload the file here. You check the review before confirming."
     },
     "columns": {
       "title": "Columns",
@@ -203,8 +203,8 @@
       "modifiers": "Add-ons: Group: Option; Option +price | Other group: … — a * after the group name makes the choice required (one option). E.g. Doneness*: Rare; Medium | Extras: Bacon +2.00",
       "update": "A product with the same name in the same category is updated (photo, locations and history are kept); an empty cell keeps the current value. A new category is created."
     },
-    "downloadTemplate": "Download template",
-    "templateFile": "menu-template.csv",
+    "downloadTemplate": "Download template (Excel)",
+    "templateFile": "dinequora-menu-template.xlsx",
     "chooseFile": "Choose file",
     "formats": ".csv or .xlsx (Excel) files, up to {{max}} products at a time. Only the first sheet is read.",
     "read": {
@@ -256,6 +256,8 @@
     "failed_other": "{{count}} rows were not saved:",
     "failedRow": "Row {{line}} ({{name}}):",
     "another": "Import another sheet",
-    "close": "Done"
+    "close": "Done",
+    "downloadCurrent": "Download my current menu",
+    "currentFile": "current-menu-{{day}}.xlsx"
   }
 }
