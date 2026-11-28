@@ -118,15 +118,15 @@ describe("privacy policy page", () => {
     for (const name of missingFacts()) {
       expect(screen.getAllByText(`[preencher: ${MISSING_FACT_LABELS[name]}]`).length).toBeGreaterThan(0);
     }
-    // Only the facts the owner gave are filled in; the rest stay empty in the config.
+    // Every fact was given by the owner (2026-11-28).
     expect(COMPANY).toMatchObject({
       tradeName: "FW AI Solutions",
       legalName: "Filipi Wanderley de Moraes Silva - ME",
       cnpj: "60.568.308/0001-60",
-      contactEmail: null,
-      mailingAddress: null,
-      effectiveDate: null,
+      contactEmail: "support@dinequora.com",
+      effectiveDate: { en: "November 28, 2026", pt: "28 de novembro de 2026" },
     });
+    expect(missingFacts()).toEqual([]);
   });
 
   it("names the Brazilian company that offers Dinequora, with its trade name first", () => {

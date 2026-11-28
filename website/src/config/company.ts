@@ -5,7 +5,7 @@
  * legal pages are published.
  *
  * Dinequora is sold by the owner's Brazilian company (decided 2026-11-27); the facts below were
- * given by the owner on 2026-11-28. The trade name is the one shown to customers.
+ * given by the owner on 2026-11-28 (all of them now). The trade name is the one shown to customers.
  */
 export type CompanyFacts = {
   /** Name shown to customers (nome fantasia). */
@@ -16,8 +16,8 @@ export type CompanyFacts = {
   cnpj: string | null;
   /** Address that receives privacy requests and general contact. */
   contactEmail: string | null;
-  /** Mailing address of the company. */
-  mailingAddress: string | null;
+  /** Mailing address of the company (country name in each language). */
+  mailingAddress: { en: string; pt: string } | null;
   /** Date the current version of the legal pages takes effect, e.g. "December 1, 2026". */
   effectiveDate: { en: string; pt: string } | null;
 };
@@ -26,9 +26,12 @@ export const COMPANY: CompanyFacts = {
   tradeName: "FW AI Solutions",
   legalName: "Filipi Wanderley de Moraes Silva - ME",
   cnpj: "60.568.308/0001-60",
-  contactEmail: null,
-  mailingAddress: null,
-  effectiveDate: null,
+  contactEmail: "support@dinequora.com",
+  mailingAddress: {
+    en: "Rua Quimera, 8, Cxpst 25, Ouro Preto, Olinda - PE, CEP 53370-290, Brazil",
+    pt: "Rua Quimera, 8, Cxpst 25, Ouro Preto, Olinda - PE, CEP 53370-290, Brasil",
+  },
+  effectiveDate: { en: "November 28, 2026", pt: "28 de novembro de 2026" },
 };
 
 /** The facts still missing, in the words of the visible markers (also listed in the PR). */
