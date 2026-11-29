@@ -75,11 +75,13 @@ function isH3SwallowedErrorBody(body: string): boolean {
  * role (billing_apply_stripe_event is EXECUTE-granted to service_role only).
  */
 async function handleStripeWebhookRequest(request: Request): Promise<Response> {
-  const [{ handleStripeWebhook }, { supabaseAdmin }, { notifyBillingChange }] = await Promise.all([
-    import("./lib/stripe/billing-webhook"),
-    import("./integrations/supabase/client.server"),
-    import("./lib/stripe/billing-notify"),
-  ]);
+  const [{ handleStripeWebhook }, { stripeKeyMode }, { supabaseAdmin }, { notifyBillingChange }] =
+    await Promise.all([
+      import("./lib/stripe/billing-webhook"),
+      import("./lib/stripe/stripe-api"),
+      import("./integrations/supabase/client.server"),
+      import("./lib/stripe/billing-notify"),
+    ]);
   // Stripe calls the app's own public address, so the request origin is the link in the e-mails.
   const appUrl = new URL(request.url).origin;
   return handleStripeWebhook(request, {
@@ -103,6 +105,7 @@ async function handleStripeWebhookRequest(request: Request): Promise<Response> {
       }
     },
     secret: process.env["STRIPE_WEBHOOK_SECRET"],
+    keyMode: stripeKeyMode(process.env["STRIPE_SECRET_KEY"]),
     apply: async (update) => {
       // Several arguments are nullable; the generated types mark every argument as required.
       const { data, error } = await supabaseAdmin.rpc(

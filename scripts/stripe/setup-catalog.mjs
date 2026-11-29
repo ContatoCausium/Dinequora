@@ -9,8 +9,11 @@
 //
 //   node --env-file=<secrets file with STRIPE_SECRET_KEY> scripts/stripe/setup-catalog.mjs \
 //        [--webhook-url https://app.dinequora.com/api/public/stripe-webhook --secret-out <file>]
+//        [--live]
 //
-// Test keys only (sk_test_/rk_test_): live mode is a separate, explicitly approved step.
+// A test key needs nothing else. A LIVE key (sk_live_/rk_live_) is refused unless --live is given
+// AND DQ_STRIPE_CONFIRM is exactly "live:<account id>" of the account the key belongs to: live mode
+// is a separate, explicitly approved step (docs/operations/stripe-live.md). Nothing is charged here.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,7 +76,7 @@ function encode(params, prefix = "", out = []) {
   return out;
 }
 
-async function stripe(key, method, p, params = {}) {
+export async function stripe(key, method, p, params = {}) {
   const body = encode(params).join("&");
   const res = await fetch(
     `https://api.stripe.com${p}${method === "GET" && body ? `?${body}` : ""}`,
@@ -145,20 +148,52 @@ async function ensurePrice(key, plan, kind, productHint = null) {
   return { lookup, id: price.id, product, state: found ? "replaced" : "created" };
 }
 
+/** Portal features the app relies on: plan changes happen in the app (its rules), not in the portal. */
+export const PORTAL_FEATURES = {
+  invoice_history: { enabled: true },
+  payment_method_update: { enabled: true },
+  customer_update: { enabled: true, allowed_updates: ["email", "address"] },
+  subscription_cancel: { enabled: true, mode: "at_period_end" },
+};
+export function portalProblems(config) {
+  const f = config?.features ?? {};
+  const out = [];
+  if (!f.invoice_history?.enabled) out.push("invoice history is off");
+  if (!f.payment_method_update?.enabled) out.push("card update is off");
+  if (!f.subscription_cancel?.enabled) out.push("cancellation is off");
+  else if (f.subscription_cancel.mode !== "at_period_end")
+    out.push("cancellation is not at the end of the period");
+  if (f.subscription_update?.enabled) out.push("plan changes are on (they belong to the app)");
+  return out;
+}
+
+/** Why a key cannot be used, or null. `accountId` is read from Stripe with that key. */
+export function liveRefusal(key, { live, confirm, accountId }) {
+  if (/^(sk|rk)_test_/.test(key))
+    return live ? "refusing: --live was given but STRIPE_SECRET_KEY is a TEST key" : null;
+  if (!/^(sk|rk)_live_/.test(key)) return "refusing: STRIPE_SECRET_KEY is not a Stripe secret key";
+  if (!live) return "refusing: a LIVE key needs --live";
+  if (!accountId || confirm !== `live:${accountId}`)
+    return `refusing: set DQ_STRIPE_CONFIRM=live:${accountId ?? "<account id>"}`;
+  return null;
+}
+
 async function ensurePortal(key) {
   const existing = await stripe(key, "GET", "/v1/billing_portal/configurations", {
     is_default: true,
     limit: 1,
   });
-  if (existing.data[0]) return { id: existing.data[0].id, state: "exists" };
+  if (existing.data[0]) {
+    const problems = portalProblems(existing.data[0]);
+    if (problems.length === 0) return { id: existing.data[0].id, state: "exists" };
+    await stripe(key, "POST", `/v1/billing_portal/configurations/${existing.data[0].id}`, {
+      features: { ...PORTAL_FEATURES, subscription_update: { enabled: false } },
+    });
+    return { id: existing.data[0].id, state: `updated (${problems.join("; ")})` };
+  }
   const created = await stripe(key, "POST", "/v1/billing_portal/configurations", {
     business_profile: { headline: "Dinequora subscription" },
-    features: {
-      invoice_history: { enabled: true },
-      payment_method_update: { enabled: true },
-      customer_update: { enabled: true, allowed_updates: ["email", "address"] },
-      subscription_cancel: { enabled: true, mode: "at_period_end" },
-    },
+    features: PORTAL_FEATURES,
   });
   return { id: created.id, state: "created" };
 }
@@ -168,6 +203,8 @@ async function ensureWebhook(key, url, secretOut) {
   const found = list.data.find((w) => w.url === url);
   if (found) return { id: found.id, state: "exists (signing secret unchanged)" };
   if (!secretOut) throw new Error("--secret-out is required to create the webhook endpoint");
+  // Checked before creating: Stripe shows the signing secret only once.
+  fs.accessSync(secretOut, fs.constants.W_OK);
   const created = await stripe(key, "POST", "/v1/webhook_endpoints", {
     url,
     enabled_events: WEBHOOK_EVENTS,
@@ -183,6 +220,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--webhook-url") out.webhookUrl = argv[++i];
     else if (argv[i] === "--secret-out") out.secretOut = argv[++i];
+    else if (argv[i] === "--live") out.live = true;
     else throw new Error(`unknown argument ${argv[i]}`);
   }
   if (out.webhookUrl && !/^https:\/\/[^/]+\/api\/public\/stripe-webhook$/.test(out.webhookUrl))
@@ -193,8 +231,14 @@ function args(argv) {
 async function main(argv) {
   const opts = args(argv);
   const key = process.env.STRIPE_SECRET_KEY ?? "";
-  if (!/^(sk|rk)_test_/.test(key))
-    throw new Error("refusing: STRIPE_SECRET_KEY must be a TEST key (sk_test_/rk_test_)");
+  const isLive = /^(sk|rk)_live_/.test(key);
+  const refusal = liveRefusal(key, {
+    live: opts.live === true,
+    confirm: process.env.DQ_STRIPE_CONFIRM,
+    accountId: isLive && opts.live ? (await stripe(key, "GET", "/v1/account")).id : null,
+  });
+  if (refusal) throw new Error(refusal);
+  console.log(`mode: ${isLive ? "LIVE" : "test"}`);
   for (const plan of PLANS) {
     // The 6-month and yearly prices go on the monthly price's product (one product per plan).
     let planProduct = null;

@@ -351,6 +351,13 @@
       "when": 1796562079812,
       "tag": "0049_billing_clear_canceled_at",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796648479812,
+      "tag": "0050_billing_event_guards",
+      "breakpoints": true
     }
   ]
 }
