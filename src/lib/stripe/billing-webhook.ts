@@ -68,7 +68,8 @@ type Field =
   | "interval"
   | "interval_count"
   | "lookup_key"
-  | "previous_attributes";
+  | "previous_attributes"
+  | "livemode";
 type Obj = Partial<Record<Field, unknown>>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
@@ -204,11 +205,14 @@ export async function handleStripeWebhook(
   request: Request,
   {
     secret,
+    keyMode,
     apply,
     notify,
     now,
   }: {
     secret: string | undefined;
+    /** Mode of the configured Stripe key: an event of the other mode is refused. */
+    keyMode?: "test" | "live" | null;
     apply: ApplyBillingUpdate;
     /** After a first-time apply only (never for a duplicate); its errors never fail the webhook. */
     notify?: (update: BillingUpdate, info: { itemsChanged: boolean }) => Promise<unknown>;
@@ -228,6 +232,10 @@ export async function handleStripeWebhook(
   } catch {
     return json(400, { error: "invalid_payload" });
   }
+  // A test-mode event must never touch real billing (nor a live one a test setup).
+  const livemode = obj(event).livemode;
+  if (keyMode && typeof livemode === "boolean" && livemode !== (keyMode === "live"))
+    return json(400, { error: "wrong_mode" });
   const mapped = mapStripeEvent(event);
   if (mapped.kind === "ignore") return json(200, { received: true, ignored: mapped.reason });
   let applied: boolean;

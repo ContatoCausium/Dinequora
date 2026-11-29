@@ -19,7 +19,18 @@ import {
   implementationLookupKey,
   monthlyLookupKey,
 } from "@/lib/stripe/checkout-params";
-import { PLANS, WEBHOOK_EVENTS, lookupKeys } from "../../scripts/stripe/setup-catalog.mjs";
+import {
+  API_VERSION,
+  PLANS,
+  PORTAL_FEATURES,
+  PRICE_KINDS,
+  RECURRING,
+  WEBHOOK_EVENTS,
+  liveRefusal,
+  lookupKeys,
+  portalProblems,
+} from "../../scripts/stripe/setup-catalog.mjs";
+import { evaluate } from "../../scripts/stripe/preflight.mjs";
 
 /**
  * Stripe Billing (docs/billing-and-entitlements.md): the signed webhook is the only thing that
@@ -285,6 +296,25 @@ describe("webhook endpoint", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
+  it("refuses an event of the other mode (test event with live keys, and the reverse)", async () => {
+    const apply = vi.fn<(u: BillingUpdate) => Promise<boolean>>().mockResolvedValue(true);
+    const send = async (livemode: boolean, keyMode: "test" | "live") => {
+      const payload = JSON.stringify({ ...(JSON.parse(body) as object), livemode });
+      return handleStripeWebhook(await req(await signed(payload), "POST", payload), {
+        secret: SECRET,
+        keyMode,
+        apply,
+        now: NOW,
+      });
+    };
+    expect((await send(false, "live")).status).toBe(400);
+    expect((await send(true, "test")).status).toBe(400);
+    expect(apply).not.toHaveBeenCalled();
+    expect((await send(true, "live")).status).toBe(200);
+    expect((await send(false, "test")).status).toBe(200);
+    expect(apply).toHaveBeenCalledTimes(2);
+  });
+
   it("answers 500 when the database refuses, so Stripe retries", async () => {
     const apply = vi.fn().mockRejectedValue(new Error("unknown_org"));
     const res = await handleStripeWebhook(await req(await signed(body)), {
@@ -349,6 +379,110 @@ describe("checkout", () => {
         STRIPE_LIVE_ENABLED: "true",
       }),
     ).toBe("live");
+  });
+});
+
+describe("test keys in production", () => {
+  const env = { STRIPE_SECRET_KEY: "sk_test_1", STRIPE_WEBHOOK_SECRET: "whsec_1" };
+  it("a test card never activates a plan there unless the operator turns it on", () => {
+    expect(billingMode(env, true)).toBe("off");
+    expect(billingMode({ ...env, STRIPE_TEST_ENABLED: "yes" }, true)).toBe("off");
+    expect(billingMode({ ...env, STRIPE_TEST_ENABLED: "true" }, true)).toBe("test");
+  });
+  it("live keys do not depend on the test switch", () => {
+    const live = { ...env, STRIPE_SECRET_KEY: "sk_live_1", STRIPE_LIVE_ENABLED: "true" };
+    expect(billingMode(live, true)).toBe("live");
+  });
+});
+
+describe("live mode setup", () => {
+  it("refuses a live key without --live and the exact account confirmation", () => {
+    const base = { live: true, accountId: "acct_1" };
+    expect(liveRefusal("sk_live_x", { ...base, live: false })).toMatch(/needs --live/);
+    expect(liveRefusal("sk_live_x", base)).toMatch(/DQ_STRIPE_CONFIRM=live:acct_1/);
+    expect(liveRefusal("sk_live_x", { ...base, confirm: "live:acct_2" })).toMatch(/refusing/);
+    expect(liveRefusal("sk_live_x", { ...base, accountId: null, confirm: "live:null" })).toMatch(
+      /refusing/,
+    );
+    expect(liveRefusal("sk_live_x", { ...base, confirm: "live:acct_1" })).toBeNull();
+    expect(liveRefusal("sk_test_x", { live: false, accountId: null })).toBeNull();
+    expect(liveRefusal("sk_test_x", base)).toMatch(/TEST key/);
+    expect(liveRefusal("pk_live_x", base)).toMatch(/not a Stripe secret key/);
+  });
+
+  it("the portal never lets the customer change the plan outside the app's rules", () => {
+    expect(portalProblems({ features: PORTAL_FEATURES })).toEqual([]);
+    expect(
+      portalProblems({
+        features: {
+          ...PORTAL_FEATURES,
+          subscription_update: { enabled: true },
+          subscription_cancel: { enabled: true, mode: "immediately" },
+        },
+      }),
+    ).toHaveLength(2);
+  });
+
+  const good = () => ({
+    live: true,
+    account: {
+      id: "acct_1",
+      country: "BR",
+      details_submitted: true,
+      charges_enabled: true,
+      payouts_enabled: true,
+      requirements: { currently_due: [] },
+      business_profile: { name: "FW AI Solutions", support_email: "support@dinequora.com" },
+      settings: { payments: { statement_descriptor: "DINEQUORA" } },
+    },
+    prices: PLANS.flatMap((p) =>
+      PRICE_KINDS.map((kind) => ({
+        lookup_key: lookupKeys(p.id)[kind],
+        active: true,
+        livemode: true,
+        currency: "usd",
+        unit_amount: p[kind],
+        recurring: kind === "implementation" ? null : RECURRING[kind],
+      })),
+    ),
+    portal: { features: PORTAL_FEATURES },
+    webhookUrl: "https://app.dinequora.com/api/public/stripe-webhook",
+    webhook: { status: "enabled", enabled_events: WEBHOOK_EVENTS, api_version: API_VERSION },
+  });
+  const fails = (input: Parameters<typeof evaluate>[0]) =>
+    evaluate(input)
+      .filter((l) => l.level === "FAIL")
+      .map((l) => l.text);
+
+  it("the preflight passes a complete account and warns that a Brazilian one needs USD confirmed", () => {
+    expect(fails(good())).toEqual([]);
+    expect(evaluate(good()).filter((l) => l.level === "WARN")).toHaveLength(1);
+  });
+
+  it("the preflight fails on a wrong price, a disabled account, the personal name or a broken webhook", () => {
+    const g = good();
+    expect(fails({ ...g, prices: g.prices.slice(1) })).toEqual([
+      "price dinequora_starter_monthly is missing",
+    ]);
+    expect(
+      fails({ ...g, prices: g.prices.map((p, i) => (i === 0 ? { ...p, livemode: false } : p)) }),
+    ).toHaveLength(1);
+    expect(fails({ ...g, account: { ...g.account, charges_enabled: false } })).toEqual([
+      "charges NOT enabled",
+    ]);
+    expect(
+      fails({
+        ...g,
+        account: {
+          ...g.account,
+          settings: { payments: { statement_descriptor: "FILIPI WANDERLEY" } },
+        },
+      }),
+    ).toHaveLength(1);
+    expect(
+      fails({ ...g, webhook: { ...g.webhook, enabled_events: ["invoice.paid"] } }),
+    ).toHaveLength(1);
+    expect(fails({ ...g, portal: undefined })).toHaveLength(1);
   });
 });
 

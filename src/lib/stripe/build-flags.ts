@@ -9,5 +9,12 @@
 export const STRIPE_IN_BUILD: boolean =
   import.meta.env.VITE_DEPLOYMENT_PROFILE !== "client-preview";
 
+/**
+ * Production build: anybody can sign up there, and a Stripe TEST card would activate a plan for
+ * free, so test keys also need the explicit switch STRIPE_TEST_ENABLED=true.
+ */
+export const TEST_BILLING_NEEDS_SWITCH: boolean =
+  import.meta.env.VITE_DEPLOYMENT_PROFILE === "production";
+
 /** Stripe webhook endpoint, handled in src/server.ts (kept here so the route check imports nothing else). */
 export const STRIPE_WEBHOOK_PATH = "/api/public/stripe-webhook";

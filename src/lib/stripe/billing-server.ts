@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { TEST_BILLING_NEEDS_SWITCH } from "./build-flags";
 import { stripeKeyMode, stripeRequest, StripeApiError } from "./stripe-api";
 import { periodPriceCents, type BillingPeriod } from "@/lib/billing-periods";
 import { classifyChange, implementationDueCents, parseLookupKey } from "@/lib/billing-changes";
@@ -17,11 +18,15 @@ import {
  */
 export type BillingMode = "off" | "test" | "live";
 
-/** Whether checkout can run, from the server environment only. */
-export function billingMode(env: Record<string, string | undefined>): BillingMode {
+/** Whether checkout can run, from the server environment (and, for test keys, the build). */
+export function billingMode(
+  env: Record<string, string | undefined>,
+  testNeedsSwitch: boolean = TEST_BILLING_NEEDS_SWITCH,
+): BillingMode {
   const mode = stripeKeyMode(env["STRIPE_SECRET_KEY"]);
   if (!mode || !env["STRIPE_WEBHOOK_SECRET"]) return "off";
   if (mode === "live" && env["STRIPE_LIVE_ENABLED"] !== "true") return "off";
+  if (mode === "test" && testNeedsSwitch && env["STRIPE_TEST_ENABLED"] !== "true") return "off";
   return mode;
 }
 

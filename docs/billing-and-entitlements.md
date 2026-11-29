@@ -56,11 +56,15 @@ Code: `src/lib/billing.functions.ts` (checkout, portal, mode), `src/lib/stripe/s
   `billing_apply_stripe_event` with the service role. 400 bad signature, 200 ignored/duplicate, 500
   when the database refuses (Stripe retries; the event id makes retries no-ops). Events:
   `checkout.session.completed`, `customer.subscription.created|updated|deleted`, `invoice.paid`
-  (→ active, payment recorded), `invoice.payment_failed` (→ past_due → 7-day grace).
+  (→ active, payment recorded), `invoice.payment_failed` (→ 7-day grace, which ends: later past_due
+  events do not extend it, 0050). While a subscription is not canceled, events of another one only record
+  their payment; a canceled subscription is never revived by a late event (0050).
 - **API version** pinned to `2025-03-31.basil` on requests and on the webhook endpoint; the mapping
   also reads the older payload shapes.
 - **Switch**: off until the Worker has `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; live keys stay
-  off unless `STRIPE_LIVE_ENABLED=true`. The webhook also needs `SUPABASE_SERVICE_ROLE_KEY` (secret
+  off unless `STRIPE_LIVE_ENABLED=true`, and in the production build test keys stay off unless
+  `STRIPE_TEST_ENABLED=true` (a test card would activate a plan for free). The webhook refuses an event
+  of the other mode (`livemode`). Going live: `docs/operations/stripe-live.md`. The webhook also needs `SUPABASE_SERVICE_ROLE_KEY` (secret
   key of the project). All three are Worker secrets (`wrangler secret put`), never `VITE_` values.
 - **E-mails to the owners** (`src/lib/email/billing-emails.ts`, `src/lib/stripe/billing-notify.ts`,
   tests `src/test/billing-emails.test.ts`): after a first-time apply of `checkout.session.completed`

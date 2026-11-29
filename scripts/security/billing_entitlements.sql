@@ -194,6 +194,44 @@ DO $$ DECLARE acts text[] := ARRAY(SELECT DISTINCT action FROM public.audit_logs
   END LOOP;
 END $$;
 
+-- ======================================================== 4b. Stripe events (0050): the grace period ends, and
+-- events of another or of an already canceled subscription do not change the current one
+DO $$
+DECLARE a uuid := current_setting('fx.org_a')::uuid; r text := current_setting('fx.run'); s public.subscriptions; ok boolean;
+  ev constant text := 'evt_0050_' || r || '_';
+BEGIN
+  UPDATE public.subscriptions SET status='active', plan_id='starter', stripe_customer_id='cus_a', stripe_subscription_id='sub_a', grace_ends_at=NULL, trial_ends_at=NULL WHERE org_id=a;
+  -- one failed renewal = two events: grace, and it stays grace
+  PERFORM public.billing_apply_stripe_event(ev||'1','invoice.payment_failed',a,'cus_a','sub_a','past_due','starter',NULL,NULL,NULL,6900,'usd');
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF s.status <> 'grace' OR s.grace_ends_at IS NULL OR NOT public.org_is_operational(a) THEN RAISE EXCEPTION 'FAIL a failed renewal does not start the grace period'; END IF;
+  UPDATE public.subscriptions SET grace_ends_at = now() - interval '1 hour' WHERE org_id=a;
+  PERFORM public.billing_apply_stripe_event(ev||'2','customer.subscription.updated',a,'cus_a','sub_a','past_due','starter',NULL,NULL,NULL,NULL,NULL);
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF s.status <> 'grace' OR s.grace_ends_at > now() OR public.org_is_operational(a) THEN RAISE EXCEPTION 'FAIL a second past_due event reopens the grace period'; END IF;
+  -- paid: active again
+  PERFORM public.billing_apply_stripe_event(ev||'3','invoice.paid',a,'cus_a','sub_a','active','starter',NULL,NULL,NULL,6900,'usd');
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF s.status <> 'active' OR s.grace_ends_at IS NOT NULL OR NOT public.org_is_operational(a) THEN RAISE EXCEPTION 'FAIL a paid invoice does not restore the subscription'; END IF;
+  -- another subscription: nothing changes, false is returned, its payment is still recorded
+  ok := public.billing_apply_stripe_event(ev||'4','customer.subscription.deleted',a,'cus_old','sub_old','canceled','growth',NULL,NULL,NULL,NULL,NULL);
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF ok OR s.status <> 'active' OR s.stripe_subscription_id <> 'sub_a' OR s.stripe_customer_id <> 'cus_a' OR s.plan_id <> 'starter' THEN RAISE EXCEPTION 'FAIL an event of another subscription changed the current one'; END IF;
+  ok := public.billing_apply_stripe_event(ev||'5','invoice.paid',a,'cus_old','sub_old','active','growth',NULL,NULL,NULL,11900,'usd');
+  IF ok OR NOT EXISTS (SELECT 1 FROM public.billing_events WHERE org_id=a AND stripe_ref=ev||'5') THEN RAISE EXCEPTION 'FAIL the payment of another subscription is not recorded'; END IF;
+  -- canceled is final for that subscription, whatever arrives late
+  PERFORM public.billing_apply_stripe_event(ev||'6','customer.subscription.deleted',a,'cus_a','sub_a','canceled','starter',NULL,NULL,NULL,NULL,NULL);
+  PERFORM public.billing_apply_stripe_event(ev||'7','customer.subscription.updated',a,'cus_a','sub_a','active','starter',NULL,NULL,NULL,NULL,NULL);
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF s.status <> 'canceled' OR s.canceled_at IS NULL OR public.org_is_operational(a) THEN RAISE EXCEPTION 'FAIL a late event revived a canceled subscription'; END IF;
+  -- buying again: a new subscription takes over
+  ok := public.billing_apply_stripe_event(ev||'8','customer.subscription.created',a,'cus_a','sub_b','active','growth',NULL,NULL,false,NULL,NULL,'annual');
+  SELECT * INTO s FROM public.subscriptions WHERE org_id=a;
+  IF NOT ok OR s.status <> 'active' OR s.stripe_subscription_id <> 'sub_b' OR s.plan_id <> 'growth' OR s.billing_period <> 'annual' OR s.canceled_at IS NOT NULL THEN RAISE EXCEPTION 'FAIL a new subscription after a cancellation is not applied'; END IF;
+  IF public.billing_apply_stripe_event(ev||'8','customer.subscription.deleted',a,'cus_a','sub_b','canceled','growth',NULL,NULL,NULL,NULL,NULL) THEN RAISE EXCEPTION 'FAIL a repeated event id was applied'; END IF;
+  UPDATE public.subscriptions SET status='trialing', plan_id='starter', billing_period='monthly', stripe_customer_id=NULL, stripe_subscription_id=NULL, trial_ends_at=now()+interval '14 days', grace_ends_at=NULL WHERE org_id=a;
+END $$;
+
 -- ======================================================== 5. a suspended organization cannot write
 UPDATE public.organizations SET status='suspended' WHERE id=:'org_a';
 SET ROLE authenticated;
